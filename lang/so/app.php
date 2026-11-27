@@ -15,7 +15,7 @@ return [
     'signatures' => [
         'label' => 'Saxeexa',
         'hint' => 'Ku sawir mouse ama farta. Waxaad ku kaydin kartaa profile-kaaga oo mar kale isticmaali kartaa.',
-        'use_saved' => 'Isticmaal saxeexa kaydsan',
+        'use_saved' => 'Isticmaal saxeexa la hubo',
         'draw_new' => 'Sawir saxeex cusub',
         'clear' => 'Tirtir',
         'save_for_later' => 'Kaydi saxeexan mar dambe',
@@ -673,7 +673,7 @@ return [
         'task' => [
             'audit_view' => 'Eeg diiwaanka waxkabadalada system ka laga dhex sameeyey',
             'users_manage' => 'Maamul isticmaalayaasha',
-            'roles_manage' => 'Maamul doorarka gaarka ah',
+            'roles_manage' => 'Maamulka iyo doorkooda gaarka ah',
             'settings_manage' => 'Maamul dejinta wasaaradda',
             'geography_view' => 'Eeg xogta juqraafiga',
             'geography_manage' => 'Wax ka beddel degmooyinka iyo degmo-hoosaadyada',
@@ -802,7 +802,7 @@ return [
             'inspections_pending' => 'Kormeer sugaya oggolaansho',
             'inspections_outcomes' => 'Kormeer la oggolaaday vs la diiday',
             'letters_issued' => 'Waraaqo la soo saaray',
-            'letters_by_operator' => 'Waraaqo by shirkad',
+            'letters_by_operator' => 'Waraaqah shirkada',
             'letters_by_geography' => 'Waraaqo by gobol / degmo',
             'letters_missing' => 'Towers aan waraaq lahayn',
             'frequencies_active' => 'Oggolaansho firfircoon',
@@ -1193,8 +1193,8 @@ return [
         'submit' => 'U dir xaqiijin',
         'submit_hint' => 'Agaasimaha Isgaarsiinta ayaa xaqiijinaya.',
         'submitted' => 'Tower-ka waa la diray. Khariidadda ayuu ku soo bixi doonaa marka Agaasimaha Isgaarsiinta xaqiijiyo.',
-        'confirm' => 'Xaqiiji tower',
-        'save_and_confirm' => 'Kaydi oo xaqiiji', // TODO(somali): review
+        'confirm' => 'Hubi tower',
+        'save_and_confirm' => 'Hubi oo xaqiiji', // TODO(somali): review
         'confirm_hint' => '"Kaydi oo xaqiiji" tower-ka hadda ayuu toos ka dhigayaa. "Kaydi sixitaanka" wuu sugayaa weli.', // TODO(somali): review
         'confirmed' => 'Tower-ka waa la xaqiijiyay. Hadda wuxuu ku jiraa liiska towers-ka.', // TODO(somali): review
         'amended_by_reviewer' => 'Sixitaanka waa la kaydiyay. Tower-ku weli toos ma aha: riix "Xaqiiji tower" hoose si uu toos u noqdo.', // TODO(somali): review
