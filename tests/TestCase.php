@@ -11,6 +11,9 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Page tests check the server's output, so they must not need a frontend build.
+        $this->withoutVite();
+
         Http::fake([
             'overpass-api.de/*' => Http::response(['elements' => []], 200),
         ]);
