@@ -153,6 +153,7 @@ class InspectorApprovals
     public static function approve(ApprovalRequest $approval, User $reviewer, ?string $comment = null): Model
     {
         return DB::transaction(function () use ($approval, $reviewer, $comment) {
+            $approval = self::lockPending($approval);
             $applied = match ($approval->type) {
                 ApprovalRequest::TYPE_TOWER_CREATE => self::applyTowerCreate($approval),
                 ApprovalRequest::TYPE_TOWER_UPDATE => self::applyTowerUpdate($approval),
@@ -184,20 +185,47 @@ class InspectorApprovals
 
     public static function reject(ApprovalRequest $approval, User $reviewer, string $comment): void
     {
-        $approval->update([
-            'status' => ApprovalRequest::STATUS_REJECTED,
-            'reviewed_by' => $reviewer->id,
-            'reviewed_at' => now(),
-            'reviewer_comment' => $comment,
-        ]);
+        DB::transaction(function () use ($approval, $reviewer, $comment) {
+            $approval = self::lockPending($approval);
 
-        Audits::log('rejected', $approval, [
-            'type' => $approval->type,
-            'name' => $approval->summary(),
-            'submitted_by' => $approval->submitter?->name,
-            'reviewer_comment' => $comment,
-            'tower_id' => $approval->tower_id,
-        ]);
+            $approval->update([
+                'status' => ApprovalRequest::STATUS_REJECTED,
+                'reviewed_by' => $reviewer->id,
+                'reviewed_at' => now(),
+                'reviewer_comment' => $comment,
+            ]);
+
+            Audits::log('rejected', $approval, [
+                'type' => $approval->type,
+                'name' => $approval->summary(),
+                'submitted_by' => $approval->submitter?->name,
+                'reviewer_comment' => $comment,
+                'tower_id' => $approval->tower_id,
+            ]);
+        });
+    }
+
+    /**
+     * Re-reads the request under a row lock, so two reviewers cannot both decide it.
+     */
+    private static function lockPending(ApprovalRequest $approval): ApprovalRequest
+    {
+        $locked = ApprovalRequest::query()->lockForUpdate()->findOrFail($approval->id);
+        abort_unless($locked->isPending(), 409);
+
+        return $locked;
+    }
+
+    /**
+     * Only what the inspector changed, so newer edits to other fields survive.
+     *
+     * @return array<string, mixed>
+     */
+    private static function changedAttributes(ApprovalRequest $approval): array
+    {
+        $draft = (new Tower)->forceFill($approval->snapshot())->syncOriginal()->forceFill($approval->attributes());
+
+        return array_intersect_key($approval->attributes(), $draft->getDirty());
     }
 
     /**
@@ -210,21 +238,12 @@ class InspectorApprovals
         }
 
         $before = $approval->snapshot();
-        $after = $approval->attributes();
-        $keys = array_unique([...array_keys($before), ...array_keys($after)]);
         $lines = [];
 
-        foreach ($keys as $key) {
-            $from = $before[$key] ?? null;
-            $to = $after[$key] ?? null;
-
-            if ($from == $to) {
-                continue;
-            }
-
+        foreach (self::changedAttributes($approval) as $key => $to) {
             $lines[] = [
                 'label' => self::fieldLabel((string) $key),
-                'from' => self::fieldValue($from),
+                'from' => self::fieldValue($before[$key] ?? null),
                 'to' => self::fieldValue($to),
             ];
         }
@@ -255,7 +274,15 @@ class InspectorApprovals
     {
         $tower = $approval->tower ?? Tower::query()->findOrFail($approval->tower_id);
         $before = $tower->only(['name', 'status', 'latitude', 'longitude', 'district_id', 'sub_district_id']);
-        $tower->update($approval->attributes());
+        $changes = self::changedAttributes($approval);
+        $geography = array_flip(['region_id', 'district_id', 'sub_district_id']);
+
+        // A district only makes sense inside its region, so these move together.
+        if (array_intersect_key($changes, $geography) !== []) {
+            $changes += array_intersect_key($approval->attributes(), $geography);
+        }
+
+        $tower->update($changes);
         self::attachSiteMap($tower, $approval->siteMapPath());
 
         Audits::log('updated', $tower, ['before' => $before, 'after' => $tower->only(array_keys($before))]);

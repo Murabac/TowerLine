@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\DateFilter;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -23,15 +24,17 @@ class AuditLogController extends Controller
             $query->where('action', $request->string('action'));
         }
 
-        if ($request->filled('from')) {
-            $query->whereDate('created_at', '>=', $request->date('from'));
+        if ($from = DateFilter::clean($request->input('from'))) {
+            $query->whereDate('created_at', '>=', $from);
         }
 
-        if ($request->filled('to')) {
-            $query->whereDate('created_at', '<=', $request->date('to'));
+        if ($to = DateFilter::clean($request->input('to'))) {
+            $query->whereDate('created_at', '<=', $to);
         }
 
         return view('audit-logs.index', [
+            'from' => $from,
+            'to' => $to,
             'logs' => $query->paginate(20)->withQueryString(),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
             'actions' => ['created', 'updated', 'deleted'],

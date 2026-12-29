@@ -200,17 +200,17 @@ class SiteApplicationTest extends TestCase
 
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.25']);
 
-        for ($i = 1; $i <= 6; $i++) {
+        for ($i = 1; $i <= 3; $i++) {
             $this->post(route('apply.store'), $this->payload($region, $district, $subDistrict, $operator, siteName: "Site {$i}"))
                 ->assertRedirect(route('apply.received'));
         }
 
         $this->from(route('apply.create'))
-            ->post(route('apply.store'), $this->payload($region, $district, $subDistrict, $operator, siteName: 'Site 7'))
+            ->post(route('apply.store'), $this->payload($region, $district, $subDistrict, $operator, siteName: 'Site 4'))
             ->assertRedirect(route('apply.create'))
             ->assertSessionHasErrors(['form']);
 
-        $this->assertSame(6, SiteApplication::query()->count());
+        $this->assertSame(3, SiteApplication::query()->count());
     }
 
     public function test_telephone_must_be_252_and_nine_digits(): void

@@ -20,12 +20,12 @@ class InspectionPolicy
 
     public function create(User $user, ?Tower $tower = null): bool
     {
-        if (! $user->canWrite()) {
+        if (! $user->canTask('inspections.create')) {
             return false;
         }
 
         if ($tower) {
-            return $user->can('update', $tower);
+            return $user->can('view', $tower);
         }
 
         return true;

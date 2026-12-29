@@ -140,6 +140,8 @@ Not `/home/USERNAME/towerline` — that will break Laravel.
 
 cPanel → **MultiPHP Manager** → select that domain → **PHP 8.3** (TowerLine uses Laravel 12; PHP 8.3 is required and sufficient).
 
+cPanel → **MultiPHP INI Editor** → same domain → set `upload_max_filesize=10M`, `post_max_size=170M`, `max_file_uploads=40`. With the defaults, larger documents and photo sets fail to upload.
+
 **Week 23 (Sep 2026):** hosting stack reviewed — still **PHP 8.3** and **Laravel 12**. No change for the Phase 2 pilot.
 
 ---
@@ -160,6 +162,7 @@ APP_URL=https://towers.yourdomain.com
 
 APP_LOCALE=en
 APP_FALLBACK_LOCALE=en
+APP_TIMEZONE=Africa/Mogadishu
 
 LOG_CHANNEL=stack
 LOG_LEVEL=error
@@ -181,7 +184,13 @@ FILESYSTEM_DISK=public
 QUEUE_CONNECTION=database
 CACHE_STORE=database
 
-MAIL_MAILER=log
+# Without a real mail server, password resets and complaint alerts are only written to the log
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=...
+MAIL_PASSWORD=...
+MAIL_FROM_ADDRESS=noreply@example.com
 ```
 
 ### How to get `APP_KEY` without SSH

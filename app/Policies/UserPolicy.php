@@ -23,19 +23,15 @@ class UserPolicy
 
     public function update(User $user, User $model): bool
     {
-        return $user->canTask('users.manage');
+        // Editing includes setting the password, so nobody edits an account that can do more than theirs.
+        return $user->canTask('users.manage') && $user->canGrantRole($model->role);
     }
 
     public function delete(User $user, User $model): bool
     {
-        if (! $user->canTask('users.manage') || $user->is($model)) {
-            return false;
-        }
-
-        if ($model->isAdmin() && User::query()->active()->where('role', 'admin')->count() <= 1) {
-            return false;
-        }
-
-        return true;
+        return $this->update($user, $model)
+            && ! $user->is($model)
+            && ! $model->isDeactivated()
+            && ! $model->isLastActiveAdmin();
     }
 }

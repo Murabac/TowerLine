@@ -319,7 +319,7 @@ return [
             'director_notes' => 'Faallada ag/w/ isgaadhsiinta',
         ],
         'nearby' => [
-            'none' => 'Ma jiro mid :radius m gudahood',
+            'none' => 'Ma jiro mid ujira :radius m gudahood',
             'auto_hint' => 'Si toos ah ayaa loo xisaabiyaa marka la keydiyo GPS ( :radius m gudahood).',
             'entry' => ':operator — :name (:distance m)',
         ],
@@ -501,6 +501,8 @@ return [
         'deleted' => 'Oggolaanshaha frequenci waa la tirtiray.',
         'renew' => 'Cusboonaysii 1 sano',
         'renewed' => 'Oggolaanshaha frequenci waa la cusboonaysiiyay.',
+        // TODO(somali): review
+        'already_renewed' => 'Oggolaanshahan hore ayaa loo cusboonaysiiyay. Kani waa kii la cusboonaysiiyay.',
         'renewed_with_documents' => 'Waa la cusboonaysiiyay. Warqad :letter iyo rasiid :receipt ayaa la sameeyay.',
         'confirm_renew' => 'Ma cusboonaysiin hal sano ah oo la sameeyo warqad iyo rasiid?',
         'operator' => 'Shirkadda',
@@ -613,6 +615,12 @@ return [
         'updated' => 'Isticmaale waa la cusboonaysiiyay.',
         'deleted' => 'Isticmaale waa la tirtiray.',
         // TODO(somali): review
+        'deactivated_notice' => 'Isticmaalahan diiwaanno ayuu leeyahay, sidaas darteed akoonka waa la joojiyay, lama tirtirin. Hadda ma geli karo nidaamka.',
+        // TODO(somali): review
+        'role_beyond_yours' => 'Waxaad qof siin kartaa oo keliya door aan ka awood badnayn kaaga.',
+        // TODO(somali): review
+        'last_admin' => 'Kani waa admin-ka keliya ee shaqeeya. Marka hore qof kale ka dhig admin.',
+        // TODO(somali): review
         'deactivated' => 'La joojiyay',
         'name' => 'Magaca',
         'role' => 'Doorka',
@@ -622,7 +630,8 @@ return [
         'subtitle' => 'Shaqaalaha wasaaradda iyo kormeerayaasha gobolka.',
         'scope' => 'Xadka',
         'empty' => 'Weli isticmaale ma jiro.',
-        'confirm_delete' => 'Tirtir user?',
+        // TODO(somali): review
+        'confirm_delete' => 'Tirtir user? Haddii uu diiwaanno leeyahay, akoonka waa la joojinayaa.',
         'edit' => 'Edit user',
         'role_help' => 'Ka dooro door liiska. Doorarka gaarka ah waxaa laga sameeyaa Doorarka. Doorarka gobolku waxay u baahan yihiin hal gobol ama in ka badan. Daawadaha shirkadda waa in lagu xidhaa hal shirkad.',
         'operator' => 'Shirkadda',
@@ -781,7 +790,7 @@ return [
             'towers_by_health' => 'Towers by xaaladooda badqabeed',
             'towers_by_power' => 'Towers by ilaha korontada',
             'towers_missing_district' => 'Towers aan degmo lahayn',
-            'towers_map_tabular' => 'Towers ee khariidadda (miis)',
+            'towers_map_tabular' => 'Towerada khariidadda kuyaala (miis)',
             'towers_new_in_period' => 'Towers cusub muddada',
             'towers_decommissioned' => 'Towers la joojiyay',
             'operators_summary' => 'Soo koobidda shirkadaha',
@@ -1037,7 +1046,7 @@ return [
         'type' => 'Nooca',
         'description' => 'Faahfaahinta',
         'submitter_name' => 'Magaca wiciyaha / soo-socodka',
-        'submitter_phone' => 'Telefoonka wiciyaha / soo-socodka',
+        'submitter_phone' => 'Telefoonka muwaadinka',
         'phone_hint' => 'Ikhtiyaar. Lambarrada Somaliland: +252 iyo 9 lambar.',
         'phone_invalid' => 'Geli lambar Somaliland (+252 iyo 9 lambar) ama ka tag telefoonka madhan.',
         'tower' => 'Tower la yaqaano',
@@ -1276,7 +1285,7 @@ return [
         'edit_district' => 'Wax ka beddel degmada',
         'district_updated' => 'Degmada waa la cusboonaysiiyay.',
         'district_deleted' => 'Degmada “:name” waa la tirtiray.',
-        'sub_district_created' => 'Degmo-hoosaad waa la daray.',
+        'sub_district_created' => 'Degmo-hoosaad waa lagu daray.',
         'sub_district_updated' => 'Degmo-hoosaad waa la cusboonaysiiyay.',
         'sub_district_deleted' => 'Degmo-hoosaadka “:name” waa la tirtiray.',
         'confirm_delete_district' => 'Ma tirtiraysaa degmada iyo dhammaan degmo-hoosaadyadeeda? Towers-ka juqraafiga waa laga saari doonaa.',

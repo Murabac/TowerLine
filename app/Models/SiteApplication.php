@@ -89,6 +89,7 @@ class SiteApplication extends Model
         'officer_remarks',
         'officer_reviewed_by',
         'officer_reviewed_at',
+        'officer_decision',
         'officer_signature_path',
         'director_decision',
         'director_remarks',
@@ -373,6 +374,7 @@ class SiteApplication extends Model
             'officer_remarks' => $remarks,
             'officer_reviewed_by' => $officer->id,
             'officer_reviewed_at' => now(),
+            'officer_decision' => $decision,
             'officer_signature_path' => $signaturePath,
             'status' => $decision === self::DECISION_APPROVE
                 ? self::STATUS_DIRECTOR_REVIEW
@@ -418,12 +420,11 @@ class SiteApplication extends Model
         $rows = [];
 
         if ($this->officer_reviewed_at) {
-            $approved = $this->status !== self::STATUS_RETURNED;
             $rows[] = [
                 'party' => 'officer',
                 'label' => __('app.signatures.officer'),
                 'name' => $this->officerReviewer?->name ?: $this->visitor?->name ?: '—',
-                'outcome' => $approved
+                'outcome' => $this->officer_decision === self::DECISION_APPROVE
                     ? __('app.applications.approve')
                     : __('app.applications.reject'),
                 'at' => $this->officer_reviewed_at,

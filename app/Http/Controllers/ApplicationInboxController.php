@@ -193,6 +193,9 @@ class ApplicationInboxController extends Controller
         $decision = $request->string('decision')->toString();
 
         $tower = DB::transaction(function () use ($request, $application, $decision) {
+            // The lock stops a double click from granting twice and creating two towers.
+            abort_unless(SiteApplication::query()->lockForUpdate()->findOrFail($application->id)->canReceiveDgDecision(), 409);
+
             $application->recordDgDecision(
                 $request->user(),
                 $decision,

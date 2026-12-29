@@ -33,19 +33,6 @@ class CleanUsers extends Command
 
     protected $description = 'Replace demo logins with the real staff accounts from a plan file';
 
-    /** Columns that point at users.id. Deleting a user linked here would cascade or blank the record. */
-    private const LINKS = [
-        'audit_logs' => ['user_id'],
-        'approval_requests' => ['submitted_by', 'reviewed_by'],
-        'build_approval_letters' => ['issued_by'],
-        'frequency_allocation_letters' => ['issued_by'],
-        'frequency_renewal_receipts' => ['issued_by'],
-        'inspections' => ['inspector_id'],
-        'site_applications' => ['assigned_to', 'assigned_by', 'site_visited_by', 'officer_reviewed_by', 'director_reviewed_by', 'dg_reviewed_by'],
-        'complaints' => ['created_by', 'assigned_to'],
-        'complaint_updates' => ['user_id'],
-    ];
-
     public function handle(): int
     {
         if ($this->option('force') && $this->option('dry-run')) {
@@ -66,7 +53,7 @@ class CleanUsers extends Command
 
         $keepIds = collect($plan)->pluck('user')->filter()->map->id->all();
         $others = User::query()->whereNotIn('id', $keepIds)->orderBy('id')->get();
-        $links = $others->mapWithKeys(fn (User $user) => [$user->id => $this->linkCounts($user->id)]);
+        $links = $others->mapWithKeys(fn (User $user) => [$user->id => $user->linkedRecordCounts()]);
 
         $this->showPlan($plan, $others, $links);
 
@@ -219,34 +206,6 @@ class CleanUsers extends Command
         return $plan;
     }
 
-    /**
-     * @return array<string, int> table.column => count, only non-zero
-     */
-    private function linkCounts(int $userId): array
-    {
-        $counts = [];
-
-        foreach (self::LINKS as $table => $columns) {
-            if (! Schema::hasTable($table)) {
-                continue;
-            }
-
-            foreach ($columns as $column) {
-                if (! Schema::hasColumn($table, $column)) {
-                    continue;
-                }
-
-                $count = DB::table($table)->where($column, $userId)->count();
-
-                if ($count > 0) {
-                    $counts[$table.'.'.$column] = $count;
-                }
-            }
-        }
-
-        return $counts;
-    }
-
     private function showPlan(array $plan, $others, $links): void
     {
         $rows = [];
@@ -318,7 +277,7 @@ class CleanUsers extends Command
         ])->save();
 
         $user->syncInspectorRegions($entry['region_ids']);
-        $this->forgetSessions($user->id);
+        $user->forgetSessions();
 
         $after = $user->only(['name', 'email', 'role']);
 
@@ -344,13 +303,7 @@ class CleanUsers extends Command
 
     private function deactivateUser(User $user, array $links): void
     {
-        $user->forceFill([
-            'deactivated_at' => now(),
-            'password' => Str::password(40),
-            'remember_token' => Str::random(60),
-        ])->save();
-
-        $this->forgetSessions($user->id);
+        $user->deactivate();
         $this->audit('deactivated', $user, [
             'name' => $user->name,
             'email' => $user->email,
@@ -364,7 +317,7 @@ class CleanUsers extends Command
     {
         $details = $user->only(['name', 'email', 'role']) + ['source' => 'towers:clean-users'];
 
-        $this->forgetSessions($user->id);
+        $user->forgetSessions();
 
         if (Schema::hasTable('notifications')) {
             DB::table('notifications')
@@ -386,13 +339,6 @@ class CleanUsers extends Command
         $role->delete();
 
         $this->audit('deleted', $role, $details);
-    }
-
-    private function forgetSessions(int $userId): void
-    {
-        if (Schema::hasTable('sessions')) {
-            DB::table('sessions')->where('user_id', $userId)->delete();
-        }
     }
 
     private function audit(string $action, $model, array $changes): void

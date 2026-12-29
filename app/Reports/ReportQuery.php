@@ -469,13 +469,19 @@ class ReportQuery
         }
 
         if (! empty($filters['region_id'])) {
-            $query->whereHas('tower', fn ($towers) => $towers->where('region_id', (int) $filters['region_id']));
+            // A new tower does not exist yet, so its region is only in the submitted form.
+            $regionId = (int) $filters['region_id'];
+            $query->where(fn ($query) => $query
+                ->whereHas('tower', fn ($towers) => $towers->where('region_id', $regionId))
+                ->orWhere(fn ($query) => $query->whereNull('tower_id')
+                    ->whereIn('payload->attributes->region_id', [$regionId, (string) $regionId])));
         }
 
+        $regions = Region::query()->get()->keyBy('id');
         $rows = $query->latest()->get()->map(fn (ApprovalRequest $request) => [
             'type' => __('app.approvals.types.'.$request->type),
-            'tower' => $request->tower?->name ?: ($request->payload['name'] ?? '—'),
-            'region' => $request->tower?->region?->localizedName() ?: '—',
+            'tower' => $request->summary(),
+            'region' => ($request->tower?->region ?? $regions->get($request->attributes()['region_id'] ?? null))?->localizedName() ?: '—',
             'submitter' => $request->submitter?->name ?: '—',
             'submitted' => optional($request->created_at)?->toDateTimeString() ?: '—',
             'status' => __('app.approvals.status.'.$request->status),

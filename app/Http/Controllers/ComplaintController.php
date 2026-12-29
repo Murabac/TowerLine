@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\ComplaintAssigned;
 use App\Notifications\ComplaintAwaitingClosure;
 use App\Support\ComplaintNumberGenerator;
+use App\Support\DateFilter;
 use App\Support\SomalilandPhone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,14 @@ class ComplaintController extends Controller
         $query = Complaint::query()
             ->visibleTo($user)
             ->with(['region', 'tower.operator', 'assignee'])
-            ->orderBy($sort, $direction);
+            ->when(
+                $sort === 'priority',
+                fn ($query) => $query->orderByRaw(
+                    'case priority '.str_repeat('when ? then ? ', count(Complaint::PRIORITIES)).'end '.$direction,
+                    collect(Complaint::PRIORITIES)->flatMap(fn ($priority, $rank) => [$priority, $rank])->all(),
+                ),
+                fn ($query) => $query->orderBy($sort, $direction),
+            );
 
         if ($request->filled('status')) {
             $query->where('status', $request->string('status'));
@@ -54,12 +62,12 @@ class ComplaintController extends Controller
             $query->where('priority', $request->string('priority'));
         }
 
-        if ($request->filled('from')) {
-            $query->whereDate('created_at', '>=', $request->date('from'));
+        if ($from = DateFilter::clean($request->input('from'))) {
+            $query->whereDate('created_at', '>=', $from);
         }
 
-        if ($request->filled('to')) {
-            $query->whereDate('created_at', '<=', $request->date('to'));
+        if ($to = DateFilter::clean($request->input('to'))) {
+            $query->whereDate('created_at', '<=', $to);
         }
 
         $regions = Region::query()->orderBy('name_en');
@@ -72,7 +80,11 @@ class ComplaintController extends Controller
             'canCreate' => $user->can('create', Complaint::class),
             'canTriage' => $user->canTask('complaints.triage'),
             'regions' => $regions->get(),
-            'filters' => $request->only(['status', 'complaint_type', 'region_id', 'priority', 'from', 'to', 'sort', 'dir']),
+            'filters' => [
+                ...$request->only(['status', 'complaint_type', 'region_id', 'priority', 'sort', 'dir']),
+                'from' => $from,
+                'to' => $to,
+            ],
             'bulkAssignees' => $user->canTask('complaints.triage')
                 ? User::query()->active()->whereIn('role', [Role::KEY_INSPECTOR, Role::KEY_OPERATOR_VIEWER])->orderBy('name')->get()
                 : collect(),
@@ -228,6 +240,7 @@ class ComplaintController extends Controller
 
         $assignee = User::query()->findOrFail($data['assigned_to']);
         $count = 0;
+        $notify = (int) $assignee->id !== (int) $request->user()->id;
 
         foreach (Complaint::query()->whereIn('id', $data['complaint_ids'])->get() as $complaint) {
             if (! $request->user()->can('assign', $complaint)) {
@@ -249,10 +262,10 @@ class ComplaintController extends Controller
             ]);
             $complaint->logUpdate($request->user(), __('app.complaints.assigned_to', ['name' => $assignee->name]), $from !== $status ? $status : null);
             $count++;
-        }
 
-        if ($count && (int) $assignee->id !== (int) $request->user()->id) {
-            $assignee->notify(new ComplaintAssigned(Complaint::query()->findOrFail($data['complaint_ids'][0])));
+            if ($notify) {
+                $assignee->notify(new ComplaintAssigned($complaint));
+            }
         }
 
         return back()->with('status', __('app.complaints.bulk_assigned', ['count' => $count]));

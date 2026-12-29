@@ -55,7 +55,7 @@ class LicenseController extends Controller
     public function store(StoreLicenseRequest $request): RedirectResponse
     {
         $tower = Tower::query()->visibleTo($request->user())->findOrFail($request->integer('tower_id'));
-        $this->authorize('update', $tower);
+        $this->authorize('view', $tower);
 
         $license = License::query()->create([
             ...$request->safe()->except(['documents', 'remove_documents']),

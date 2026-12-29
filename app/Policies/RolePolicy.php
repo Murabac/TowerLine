@@ -24,11 +24,11 @@ class RolePolicy
 
     public function update(User $user, Role $role): bool
     {
-        return $user->canTask('roles.manage');
+        return $user->canTask('roles.manage') && $user->canGrantRole($role->key);
     }
 
     public function delete(User $user, Role $role): bool
     {
-        return $user->canTask('roles.manage') && ! $role->isSystem() && $role->users()->doesntExist();
+        return $this->update($user, $role) && ! $role->isSystem() && $role->users()->doesntExist();
     }
 }

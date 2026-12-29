@@ -103,6 +103,15 @@ class UserController extends Controller
     public function destroy(User $user): RedirectResponse
     {
         $this->authorize('delete', $user);
+
+        // Deleting someone with records would erase their inspections and submissions.
+        if ($user->linkedRecordCounts() !== []) {
+            $user->deactivate();
+            Audits::log('deactivated', $user, $user->only(['name', 'email', 'role']));
+
+            return redirect()->route('users.index')->with('status', __('app.users.deactivated_notice'));
+        }
+
         Audits::log('deleted', $user, ['email' => $user->email]);
         $user->delete();
 
@@ -117,7 +126,8 @@ class UserController extends Controller
         return [
             'regions' => Region::query()->orderBy('name_en')->get(),
             'operators' => Operator::query()->orderBy('name')->get(),
-            'roles' => Role::query()->assignable()->orderByDesc('is_system')->orderBy('name')->get(),
+            'roles' => Role::query()->assignable()->orderByDesc('is_system')->orderBy('name')->get()
+                ->filter(fn (Role $role) => auth()->user()->canGrantRole($role->key))->values(),
         ];
     }
 }

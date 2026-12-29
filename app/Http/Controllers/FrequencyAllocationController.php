@@ -8,10 +8,12 @@ use App\Models\FrequencyRenewalReceipt;
 use App\Models\Operator;
 use App\Models\Region;
 use App\Support\Audits;
+use App\Support\DateFilter;
 use App\Support\FrequencyRenewalDocuments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class FrequencyAllocationController extends Controller
@@ -58,7 +60,7 @@ class FrequencyAllocationController extends Controller
 
         $monthlyRevenue = collect(range(5, 0))
             ->map(function (int $monthsAgo) use ($receipts, $renewalFee) {
-                $month = now()->subMonths($monthsAgo)->startOfMonth();
+                $month = now()->startOfMonth()->subMonths($monthsAgo);
 
                 $count = (clone $receipts)
                     ->whereYear('issued_at', $month->year)
@@ -137,8 +139,8 @@ class FrequencyAllocationController extends Controller
 
         $activeReceiptMonth = null;
 
-        if ($request->filled('receipt_month') && preg_match('/^\d{4}-\d{2}$/', $request->string('receipt_month')->toString())) {
-            $activeReceiptMonth = Carbon::createFromFormat('Y-m', $request->string('receipt_month')->toString())->startOfMonth();
+        if ($receiptMonth = DateFilter::clean($request->input('receipt_month'), 'Y-m')) {
+            $activeReceiptMonth = Carbon::parse($receiptMonth.'-01');
 
             $query->whereHas('receipts', fn ($receipts) => $receipts
                 ->whereYear('issued_at', $activeReceiptMonth->year)
@@ -246,28 +248,45 @@ class FrequencyAllocationController extends Controller
     {
         $this->authorize('renew', $frequency);
 
-        $issuedAt = now()->toDateString();
-        $renewed = FrequencyAllocation::query()->create([
-            'operator_id' => $frequency->operator_id,
-            'region_id' => $frequency->region_id,
-            'band_label' => $frequency->band_label,
-            'frequency_range' => $frequency->frequency_range,
-            'channel_details' => $frequency->channel_details,
-            'issued_at' => $issuedAt,
-            'expires_at' => Carbon::parse($issuedAt)->addYear()->toDateString(),
-            'notes' => $frequency->notes,
-            'documents' => [],
-            'renewed_from_id' => $frequency->id,
-        ]);
+        [$renewed, $documents] = DB::transaction(function () use ($request, $frequency) {
+            // The lock makes a double click wait, then find the first renewal.
+            FrequencyAllocation::query()->lockForUpdate()->findOrFail($frequency->id);
 
-        $documents = FrequencyRenewalDocuments::issue($renewed, $request->user(), $issuedAt);
+            if ($existing = $frequency->renewals()->first()) {
+                return [$existing, null];
+            }
 
-        Audits::log('created', $renewed, [
-            'renewed_from_id' => $frequency->id,
-            'expires_at' => $renewed->expires_at->toDateString(),
-            'letter_ref' => $documents['letter']->reference_number,
-            'receipt_ref' => $documents['receipt']->reference_number,
-        ]);
+            $issuedAt = now()->toDateString();
+            $renewed = FrequencyAllocation::query()->create([
+                'operator_id' => $frequency->operator_id,
+                'region_id' => $frequency->region_id,
+                'band_label' => $frequency->band_label,
+                'frequency_range' => $frequency->frequency_range,
+                'channel_details' => $frequency->channel_details,
+                'issued_at' => $issuedAt,
+                'expires_at' => Carbon::parse($issuedAt)->addYear()->toDateString(),
+                'notes' => $frequency->notes,
+                'documents' => [],
+                'renewed_from_id' => $frequency->id,
+            ]);
+
+            $documents = FrequencyRenewalDocuments::issue($renewed, $request->user(), $issuedAt);
+
+            Audits::log('created', $renewed, [
+                'renewed_from_id' => $frequency->id,
+                'expires_at' => $renewed->expires_at->toDateString(),
+                'letter_ref' => $documents['letter']->reference_number,
+                'receipt_ref' => $documents['receipt']->reference_number,
+            ]);
+
+            return [$renewed, $documents];
+        });
+
+        if ($documents === null) {
+            return redirect()
+                ->route('frequencies.show', $renewed)
+                ->with('status', __('app.frequencies.already_renewed'));
+        }
 
         return redirect()
             ->route('frequencies.show', $renewed)
