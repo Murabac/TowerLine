@@ -40,6 +40,14 @@ class StoreUserRequest extends FormRequest
         $validator->after(function (Validator $validator) {
             $role = Role::query()->where('key', $this->input('role'))->first();
 
+            if ($role && ! $this->user()->canGrantRole($role->key)) {
+                $validator->errors()->add('role', __('app.users.role_beyond_yours'));
+            }
+
+            if ($role?->key !== Role::KEY_ADMIN && $this->route('user')?->isLastActiveAdmin()) {
+                $validator->errors()->add('role', __('app.users.last_admin'));
+            }
+
             if ($role?->requires_regions && empty($this->input('region_ids'))) {
                 $validator->errors()->add('region_ids', __('app.users.regions_required'));
             }

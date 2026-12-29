@@ -143,7 +143,7 @@ class FrequencyAllocation extends Model
     protected function displayStatus(): Attribute
     {
         return Attribute::get(function (): string {
-            if ($this->expires_at->isPast()) {
+            if ($this->expires_at->lt(today())) {
                 return 'expired';
             }
 

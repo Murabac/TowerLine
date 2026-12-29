@@ -31,6 +31,14 @@ class ApprovalRequestPolicy
 
     public function review(User $user, ApprovalRequest $approval): bool
     {
-        return $approval->isPending() && $approval->isReviewableBy($user);
+        if (! $approval->isPending() || ! $approval->isReviewableBy($user)) {
+            return false;
+        }
+
+        return match ($approval->type) {
+            ApprovalRequest::TYPE_TOWER_EXISTING => true,
+            ApprovalRequest::TYPE_INSPECTION => $user->canTask('inspections.approve'),
+            default => $user->canTask('towers.approve'),
+        };
     }
 }

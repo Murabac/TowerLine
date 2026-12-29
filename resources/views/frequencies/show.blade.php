@@ -21,14 +21,14 @@
                         {{ __('app.frequency_receipts.title') }}
                     </a>
                 @endif
-                @can('renew', $allocation)
+                @if ($allocation->renewals->isEmpty() && auth()->user()->can('renew', $allocation))
                     <form method="POST" action="{{ route('frequencies.renew', $allocation) }}" onsubmit="return confirm(@json(__('app.frequencies.confirm_renew')))">
                         @csrf
                         <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-brand text-white text-sm font-semibold rounded-xl hover:bg-brand-dark">
                             {{ __('app.frequencies.renew') }}
                         </button>
                     </form>
-                @endcan
+                @endif
                 @can('update', $allocation)
                     <a href="{{ route('frequencies.edit', $allocation) }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 text-sm font-semibold rounded-xl hover:border-brand hover:text-brand">
                         {{ __('app.edit') }}

@@ -31,7 +31,7 @@
                         <option value="{{ $payment }}" @selected(request('payment') === $payment)>{{ __('app.frequencies.payment_'.$payment) }}</option>
                     @endforeach
                 </select>
-                <input type="month" name="receipt_month" value="{{ request('receipt_month') }}" class="field lg:w-44" title="{{ __('app.frequencies.filter_receipt_month') }}">
+                <input type="month" name="receipt_month" value="{{ $activeReceiptMonth?->format('Y-m') }}" class="field lg:w-44" title="{{ __('app.frequencies.filter_receipt_month') }}">
                 <div class="flex items-center gap-2">
                     <button class="inline-flex items-center px-4 py-2 bg-brand text-white text-sm font-semibold rounded-lg hover:bg-brand-dark">{{ __('app.filter') }}</button>
                     @if (request()->hasAny(['operator_id', 'state', 'payment', 'receipt_month']))

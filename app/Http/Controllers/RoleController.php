@@ -102,8 +102,14 @@ class RoleController extends Controller
      */
     private function formData(): array
     {
+        $user = auth()->user();
+        $groups = $user->isAdmin() ? Permissions::TASK_GROUPS : array_filter(array_map(
+            fn (array $tasks) => array_values(array_intersect($tasks, Permissions::tasksForRole($user->role))),
+            Permissions::TASK_GROUPS,
+        ));
+
         return [
-            'groups' => Permissions::TASK_GROUPS,
+            'groups' => $groups,
             'taskLabels' => Permissions::TASKS,
         ];
     }

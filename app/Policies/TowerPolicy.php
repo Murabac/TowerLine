@@ -14,12 +14,12 @@ class TowerPolicy
 
     public function view(User $user, Tower $tower): bool
     {
-        return $this->inScope($user, $tower);
+        return $user->canTask('towers.view') && $this->inScope($user, $tower);
     }
 
     public function create(User $user): bool
     {
-        return $user->canWrite();
+        return $user->canTask('towers.create');
     }
 
     public function update(User $user, Tower $tower): bool
@@ -28,7 +28,7 @@ class TowerPolicy
             return true;
         }
 
-        return $user->canWrite() && $this->inScope($user, $tower);
+        return $user->canTask('towers.update') && $this->inScope($user, $tower);
     }
 
     public function delete(User $user, Tower $tower): bool

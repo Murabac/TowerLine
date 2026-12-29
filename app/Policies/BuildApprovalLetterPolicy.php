@@ -10,7 +10,7 @@ class BuildApprovalLetterPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->canWrite();
+        return $user->canTask('letters.create');
     }
 
     public function view(User $user, BuildApprovalLetter $letter): bool
@@ -20,6 +20,6 @@ class BuildApprovalLetterPolicy
 
     public function create(User $user, Tower $tower): bool
     {
-        return $user->canWrite() && $user->can('update', $tower);
+        return $user->canTask('letters.create') && $user->can('view', $tower);
     }
 }

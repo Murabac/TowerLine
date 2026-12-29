@@ -26,7 +26,9 @@ class StoreRoleRequest extends FormRequest
             'name' => [$role?->isSystem() ? 'nullable' : 'required', 'string', 'max:100'],
             'requires_regions' => ['sometimes', 'boolean'],
             'tasks' => ['nullable', 'array'],
-            'tasks.*' => ['string', Rule::in(array_keys(Permissions::TASKS))],
+            'tasks.*' => ['string', Rule::in($this->user()->isAdmin()
+                ? array_keys(Permissions::TASKS)
+                : Permissions::tasksForRole($this->user()->role))],
         ];
     }
 

@@ -44,7 +44,7 @@ class InspectionController extends Controller
             }
         }
 
-        if (! $request->user()->publishesDirectly()) {
+        if (! $request->user()->publishesDirectly('inspections.approve')) {
             InspectorApprovals::submitInspection(
                 $request->user(),
                 $tower,

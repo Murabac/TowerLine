@@ -11,11 +11,27 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /** Columns that point at users.id. Deleting a user linked here would cascade or blank the record. */
+    private const RECORD_LINKS = [
+        'audit_logs' => ['user_id'],
+        'approval_requests' => ['submitted_by', 'reviewed_by'],
+        'build_approval_letters' => ['issued_by'],
+        'frequency_allocation_letters' => ['issued_by'],
+        'frequency_renewal_receipts' => ['issued_by'],
+        'inspections' => ['inspector_id'],
+        'site_applications' => ['assigned_to', 'assigned_by', 'site_visited_by', 'officer_reviewed_by', 'director_reviewed_by', 'dg_reviewed_by'],
+        'complaints' => ['created_by', 'assigned_to'],
+        'complaint_updates' => ['user_id'],
+    ];
 
     protected $fillable = [
         'name',
@@ -55,6 +71,52 @@ class User extends Authenticatable
         return $this->deactivated_at !== null;
     }
 
+    /**
+     * @return array<string, int> table.column => count, only non-zero
+     */
+    public function linkedRecordCounts(): array
+    {
+        $counts = [];
+
+        foreach (self::RECORD_LINKS as $table => $columns) {
+            if (! Schema::hasTable($table)) {
+                continue;
+            }
+
+            foreach ($columns as $column) {
+                if (! Schema::hasColumn($table, $column)) {
+                    continue;
+                }
+
+                $count = DB::table($table)->where($column, $this->id)->count();
+
+                if ($count > 0) {
+                    $counts[$table.'.'.$column] = $count;
+                }
+            }
+        }
+
+        return $counts;
+    }
+
+    public function deactivate(): void
+    {
+        $this->forceFill([
+            'deactivated_at' => now(),
+            'password' => Str::password(40),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        $this->forgetSessions();
+    }
+
+    public function forgetSessions(): void
+    {
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $this->id)->delete();
+        }
+    }
+
     public function region(): BelongsTo
     {
         return $this->belongsTo(Region::class);
@@ -83,6 +145,13 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isLastActiveAdmin(): bool
+    {
+        return $this->isAdmin()
+            && ! $this->isDeactivated()
+            && self::query()->active()->where('role', 'admin')->count() <= 1;
     }
 
     public function isOperationsManager(): bool
@@ -129,6 +198,18 @@ class User extends Authenticatable
     public function canTask(string $task): bool
     {
         return Permissions::roleCan($this->role, $task);
+    }
+
+    /**
+     * Admins hand out any role. Anyone else only roles that give no more access than they have.
+     */
+    public function canGrantRole(string $roleKey): bool
+    {
+        return $this->isAdmin() || (
+            $roleKey !== Role::KEY_ADMIN
+            && $this->hasFullRegionAccess()
+            && array_diff(Permissions::tasksForRole($roleKey), Permissions::tasksForRole($this->role)) === []
+        );
     }
 
     public function canAnyTask(string ...$tasks): bool
@@ -179,21 +260,14 @@ class User extends Authenticatable
         $this->unsetRelation('regions');
     }
 
-    public function canWrite(): bool
+    /**
+     * Whether this user's own edits skip the approval queue.
+     *
+     * @param  string  $approveTask  towers.approve or inspections.approve
+     */
+    public function publishesDirectly(string $approveTask): bool
     {
-        return $this->canTask('towers.create')
-            || $this->canTask('towers.update')
-            || $this->canTask('inspections.create')
-            || $this->canTask('licenses.create')
-            || $this->canTask('licenses.update')
-            || $this->canTask('frequencies.create')
-            || $this->canTask('frequencies.update')
-            || $this->canTask('frequencies.renew');
-    }
-
-    public function publishesDirectly(): bool
-    {
-        return $this->canTask('approvals.review');
+        return $this->canTask('approvals.review') && $this->canTask($approveTask);
     }
 
     /**

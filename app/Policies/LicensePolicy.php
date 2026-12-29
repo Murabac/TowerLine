@@ -19,12 +19,12 @@ class LicensePolicy
 
     public function create(User $user): bool
     {
-        return $user->canWrite();
+        return $user->canTask('licenses.create');
     }
 
     public function update(User $user, License $license): bool
     {
-        return $user->canWrite() && $user->can('update', $license->tower);
+        return $user->canTask('licenses.update') && $user->can('view', $license->tower);
     }
 
     public function delete(User $user, License $license): bool

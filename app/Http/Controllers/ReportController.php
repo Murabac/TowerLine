@@ -9,6 +9,7 @@ use App\Reports\ReportCatalog;
 use App\Reports\ReportDefinition;
 use App\Reports\ReportQuery;
 use App\Reports\ReportResult;
+use App\Support\DateFilter;
 use App\Support\ExcelWorkbook;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -96,10 +97,18 @@ class ReportController extends Controller
      */
     private function filters(Request $request): array
     {
-        return $request->only([
+        $filters = $request->only([
             'from', 'to', 'month', 'window', 'region_id', 'district_id', 'sub_district_id',
             'operator_id', 'status', 'health_status', 'power_source', 'sort', 'dir', 'columns',
         ]);
+
+        foreach (['from' => 'Y-m-d', 'to' => 'Y-m-d', 'month' => 'Y-m'] as $key => $format) {
+            if (isset($filters[$key]) && ! $filters[$key] = DateFilter::clean($filters[$key], $format)) {
+                unset($filters[$key]);
+            }
+        }
+
+        return $filters;
     }
 
     /**

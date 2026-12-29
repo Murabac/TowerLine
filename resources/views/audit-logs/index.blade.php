@@ -46,11 +46,11 @@
                 </div>
                 <div class="lg:w-40">
                     <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-gray-400">{{ __('app.audit.from') }}</label>
-                    <input type="date" name="from" value="{{ request('from') }}" class="field">
+                    <input type="date" name="from" value="{{ $from }}" class="field">
                 </div>
                 <div class="lg:w-40">
                     <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-gray-400">{{ __('app.audit.to') }}</label>
-                    <input type="date" name="to" value="{{ request('to') }}" class="field">
+                    <input type="date" name="to" value="{{ $to }}" class="field">
                 </div>
                 <div class="flex items-center gap-2 pb-0.5">
                     <button class="inline-flex items-center px-4 py-2 bg-brand text-white text-sm font-semibold rounded-lg hover:bg-brand-dark">{{ __('app.filter') }}</button>

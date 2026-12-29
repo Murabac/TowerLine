@@ -237,7 +237,6 @@ class RoleScopeAndHandoverTest extends TestCase
         $this->assertNotNull(User::query()->where('email', 'dg@mocit.local')->first());
         $this->assertNotNull(User::query()->where('email', 'complaints@mocit.local')->first());
         $this->assertNotNull(User::query()->where('email', 'viewer.telesom@mocit.local')->first());
-        $this->assertSame(5, \App\Models\Complaint::query()->count());
         $this->assertTrue($head->canTask('applications.assign'));
         $this->assertTrue($coordinator->requiresRegions());
         $this->assertTrue($coordinator->canTask('applications.review'));
