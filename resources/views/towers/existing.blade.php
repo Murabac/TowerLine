@@ -114,7 +114,9 @@
                         <span data-gps-label>{{ __('app.towers.use_gps') }}</span>
                     </button>
                 </div>
-                <p id="gps-status" class="mt-2 text-sm text-gray-500 hidden"></p>
+                <p id="gps-status" role="status" class="mt-2 text-sm text-gray-500 hidden"></p>
+                <input type="hidden" id="location_source" name="location_source" value="{{ $value('location_source') }}">
+                <input type="hidden" id="location_accuracy_m" name="location_accuracy_m" value="{{ $value('location_accuracy_m') }}">
                 <div id="picker-map" class="mt-3 h-64 sm:h-72 rounded-xl border border-gray-200 overflow-hidden"></div>
                 <div class="mt-3 grid grid-cols-2 gap-3">
                     <div>

@@ -166,6 +166,7 @@
                         [__('app.towers.capacity'), $tower->capacityLabel()],
                         [__('app.towers.status'), null],
                         [__('app.towers.coordinates'), number_format($tower->latitude, 6).', '.number_format($tower->longitude, 6)],
+                        [__('app.towers.location_source'), \App\Support\TowerLocation::label($tower->location_source, $tower->location_accuracy_m)],
                         [__('app.towers.form_fields.application_date'), $tower->application_date?->format('d M Y') ?: '—'],
                         [__('app.towers.form_fields.inspector_notes'), $tower->registration_inspector_notes ?: '—'],
                         [__('app.towers.form_fields.director_notes'), $tower->registration_director_notes ?: '—'],

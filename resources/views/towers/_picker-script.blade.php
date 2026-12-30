@@ -14,6 +14,15 @@
             const gpsButton = document.getElementById('use-gps');
             const gpsLabel = gpsButton.querySelector('[data-gps-label]');
             const gpsStatus = document.getElementById('gps-status');
+            const sourceInput = document.getElementById('location_source');
+            const accuracyInput = document.getElementById('location_accuracy_m');
+            const GPS_SECONDS = 30;
+            const GPS_ENOUGH_METERS = 5;
+            const GPS_GOOD_METERS = @json(\App\Support\TowerLocation::GOOD_ACCURACY_METERS);
+            const GPS_ADJUST_METERS = 50;
+            let gpsPoint = null;
+            let gpsAccuracy = null;
+            let accuracyCircle = null;
             const defaultLabel = gpsLabel.textContent;
             const previewUrl = @json(route('towers.location-preview'));
             const exceptTowerId = @json($previewTowerId);
@@ -24,7 +33,10 @@
             };
             const messages = {
                 locating: @json(__('app.towers.locating')),
-                accuracy: @json(__('app.towers.gps_accuracy')),
+                reading: @json(__('app.towers.gps_reading')),
+                useThis: @json(__('app.towers.gps_use_this')),
+                good: @json(__('app.towers.gps_good')),
+                weak: @json(__('app.towers.gps_weak')),
                 denied: @json(__('app.towers.gps_denied')),
                 unavailable: @json(__('app.towers.gps_unavailable')),
                 timeout: @json(__('app.towers.gps_timeout')),
@@ -51,9 +63,12 @@
 
             const map = L.map('picker-map').setView(hasStart ? [startLat, startLng] : [9.75, 45.4], hasStart ? 15 : 6);
             const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
-            const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri' });
+            // shortcut: outside Hargeisa Esri has no pictures past zoom 17, so enlarge those; raise it when coverage improves.
+            const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, maxZoom: 19, attribution: 'Imagery &copy; Esri' });
             L.control.layers({ [mapLabels.street]: streetLayer, [mapLabels.satellite]: satelliteLayer }, null, { collapsed: false, position: 'topright' }).addTo(map);
             map.getContainer().style.cursor = 'crosshair';
+            // The page can still be laying out when the map starts; a wrong size puts the pin off-centre.
+            new ResizeObserver(() => map.invalidateSize()).observe(map.getContainer());
 
             const SizeControl = L.Control.extend({
                 options: { position: 'bottomleft' },
@@ -92,7 +107,7 @@
                     marker = L.marker(ll, { draggable: true }).addTo(map);
                     marker.on('dragend', () => {
                         const dragged = marker.getLatLng();
-                        setLocation(dragged.lat, dragged.lng, map.getZoom());
+                        moveByHand(dragged, 'map', map.getZoom());
                     });
                 } else {
                     marker.setLatLng(ll);
@@ -240,7 +255,7 @@
                 gpsStatus.classList.add(isError ? 'text-red-600' : 'text-brand');
             }
 
-            map.on('click', (e) => setLocation(e.latlng.lat, e.latlng.lng, Math.max(map.getZoom(), 14)));
+            map.on('click', (e) => moveByHand(e.latlng, 'map', Math.max(map.getZoom(), 14)));
 
             ['change', 'input'].forEach((evt) => {
                 latInput.addEventListener(evt, moveFromInputs);
@@ -251,42 +266,120 @@
                 const nextLat = parseFloat(latInput.value);
                 const nextLng = parseFloat(lngInput.value);
                 if (Number.isFinite(nextLat) && Number.isFinite(nextLng)) {
+                    moveByHand(L.latLng(nextLat, nextLng), 'typed');
                     placeMarker([nextLat, nextLng]);
                     map.panTo([nextLat, nextLng]);
                     notifyLocationChange();
                 }
             }
 
-            gpsButton.addEventListener('click', () => {
-                if (! navigator.geolocation) {
-                    showGpsStatus(messages.unsupported, true);
-                    return;
-                }
+            // Phones start with a rough fix and improve, so keep the best reading of up to 30 seconds.
+            let stopGps = null;
 
-                gpsButton.disabled = true;
-                gpsLabel.textContent = messages.locating;
-                showGpsStatus(messages.locating);
+            function readGps() {
+                let best = null;
+                let secondsLeft = GPS_SECONDS;
+                let failure = messages.timeout;
 
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        setLocation(position.coords.latitude, position.coords.longitude, 17);
-                        const meters = Math.round(position.coords.accuracy || 0);
-                        showGpsStatus(messages.accuracy.replace(':meters', meters));
-                        gpsButton.disabled = false;
-                        gpsLabel.textContent = defaultLabel;
+                const showButton = () => {
+                    gpsLabel.textContent = `${best ? messages.useThis : messages.locating} (${secondsLeft})`;
+                };
+
+                const watch = navigator.geolocation.watchPosition(
+                    ({ coords }) => {
+                        if (best && coords.accuracy >= best.accuracy) {
+                            return;
+                        }
+                        best = coords;
+                        showGpsStatus(messages.reading.replace(':meters', Math.ceil(best.accuracy)));
+                        showButton();
+                        if (best.accuracy <= GPS_ENOUGH_METERS) {
+                            stopGps(true);
+                        }
                     },
                     (error) => {
-                        const mapErrors = {
-                            1: messages.denied,
-                            2: messages.unavailable,
-                            3: messages.timeout,
-                        };
-                        showGpsStatus(mapErrors[error.code] || messages.unavailable, true);
-                        gpsButton.disabled = false;
-                        gpsLabel.textContent = defaultLabel;
+                        failure = { 1: messages.denied, 2: messages.unavailable }[error.code] || messages.timeout;
+                        if (error.code === 1) {
+                            stopGps(true);
+                        }
                     },
-                    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+                    { enableHighAccuracy: true, maximumAge: 0 }
                 );
+
+                const timer = setInterval(() => {
+                    secondsLeft -= 1;
+                    showButton();
+                    if (secondsLeft <= 0) {
+                        stopGps(true);
+                    }
+                }, 1000);
+
+                stopGps = (useReading) => {
+                    navigator.geolocation.clearWatch(watch);
+                    clearInterval(timer);
+                    stopGps = null;
+                    gpsLabel.textContent = defaultLabel;
+
+                    if (! useReading) {
+                        gpsStatus.classList.add('hidden');
+                    } else if (best) {
+                        useGpsReading(best);
+                    } else {
+                        showGpsStatus(failure, true);
+                    }
+                };
+
+                showGpsStatus(messages.locating);
+                showButton();
+            }
+
+            function useGpsReading({ latitude, longitude, accuracy }) {
+                const meters = Math.ceil(accuracy);
+
+                gpsPoint = L.latLng(latitude, longitude);
+                gpsAccuracy = meters;
+                accuracyCircle?.remove();
+                accuracyCircle = L.circle(gpsPoint, { radius: accuracy, weight: 1, interactive: false }).addTo(map);
+                map.removeLayer(streetLayer);
+                map.addLayer(satelliteLayer);
+                setLocation(latitude, longitude, meters > 100 ? 15 : 18);
+                setSource('gps', meters);
+
+                const good = meters <= GPS_GOOD_METERS;
+                showGpsStatus((good ? messages.good : messages.weak).replace(':meters', meters), ! good);
+            }
+
+            function setSource(source, meters = '') {
+                sourceInput.value = source;
+                accuracyInput.value = meters;
+            }
+
+            // A small move after a GPS reading corrects it; a big one replaces it.
+            function moveByHand(latlng, source, zoom) {
+                stopGps?.(false);
+
+                if (gpsPoint && gpsPoint.distanceTo(latlng) <= Math.max(GPS_ADJUST_METERS, gpsAccuracy)) {
+                    setSource('gps_adjusted', gpsAccuracy);
+                } else {
+                    gpsPoint = null;
+                    accuracyCircle?.remove();
+                    setSource(source);
+                    gpsStatus.classList.add('hidden');
+                }
+
+                if (zoom) {
+                    setLocation(latlng.lat, latlng.lng, zoom);
+                }
+            }
+
+            gpsButton.addEventListener('click', () => {
+                if (stopGps) {
+                    stopGps(true);
+                } else if (navigator.geolocation) {
+                    readGps();
+                } else {
+                    showGpsStatus(messages.unsupported, true);
+                }
             });
 
             if (hasStart) {

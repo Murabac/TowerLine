@@ -244,8 +244,12 @@ class InspectorApprovals
         foreach (self::changedAttributes($approval) as $key => $to) {
             $lines[] = [
                 'label' => self::fieldLabel((string) $key),
-                'from' => self::fieldValue($before[$key] ?? null),
-                'to' => self::fieldValue($to),
+                'from' => $key === 'location_source'
+                    ? TowerLocation::label($before[$key] ?? null, $before['location_accuracy_m'] ?? null)
+                    : self::fieldValue($before[$key] ?? null),
+                'to' => $key === 'location_source'
+                    ? TowerLocation::label($to, $approval->attributes()['location_accuracy_m'] ?? null)
+                    : self::fieldValue($to),
             ];
         }
 

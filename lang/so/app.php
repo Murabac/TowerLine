@@ -261,7 +261,19 @@ return [
         'map_smaller' => 'Yaree khariidadda', // TODO(somali): review
         'no_location_yet' => 'Goob weli lama dooran. Taabo meesha tower-ku yaal ee khariidadda (dooro Sawir dayax-gacmeed si aad u aragto), ama isticmaal GPS-ka marka aad tower-ka joogto.', // TODO(somali): review
         'locating' => 'GPS waa la raadinayaa…',
-        'gps_accuracy' => 'Saxnaanta qiyaas :meters m',
+        'gps_reading' => 'Saxnaanta hadda: qiyaas :meters m. Si deggan u istaag meel bannaan oo tower-ka u dhow.', // TODO(somali): review
+        'gps_use_this' => 'Isticmaal cabbirkan', // TODO(somali): review
+        'gps_good' => 'Cabbir fiican, qiyaas :meters m. Ka eeg calaamadda sawirka dayax-gacmeedka, haddii loo baahdana u jiid salka tower-ka.', // TODO(somali): review
+        'gps_weak' => 'Cabbir liita, qiyaas :meters m. U dhaqaaq meel bannaan oo tower-ka u dhow, kadibna isku day mar kale.', // TODO(somali): review
+        'location_source' => 'Sida goobta loo cabbiray', // TODO(somali): review
+        'location_check' => 'Hubi goobtan ka hor intaanad oggolaan.', // TODO(somali): review
+        'location_sources' => [
+            'gps' => 'GPS, saxnaanta qiyaas :meters m.', // TODO(somali): review
+            'gps_adjusted' => 'GPS, saxnaanta qiyaas :meters m, kadibna wax yar baa khariidadda lagaga dhaqaajiyay.', // TODO(somali): review
+            'map' => 'Khariidadda ayaa laga calaamadeeyay, lagama cabbirin tower-ka agtiisa.', // TODO(somali): review
+            'typed' => 'Gacanta ayaa lagu qoray, lagama cabbirin tower-ka agtiisa.', // TODO(somali): review
+            'unknown' => 'Lama diiwaangelin.', // TODO(somali): review
+        ],
         'gps_denied' => 'Oggolaanshaha goobta waa la diiday. U oggolow goobta browser-ka, ama guji khariidadda.',
         'gps_unavailable' => 'GPS lama akhriyin. Daaro adeegga goobta ka dib isku day.',
         'gps_timeout' => 'GPS wuu daahay. Bax bannaanka oo isku day, ama guji khariidadda.',
@@ -930,6 +942,8 @@ return [
             'health_status' => 'Caafimaadka',
             'latitude' => 'Latitude',
             'longitude' => 'Longitude',
+            'location_source' => 'Sida goobta loo cabbiray', // TODO(somali): review
+            'location_accuracy_m' => 'Saxnaanta GPS (m)', // TODO(somali): review
             'power_status' => 'Koronto',
             'physical_condition' => 'Xaaladda muuqalka ee towerka',
             'generator_condition' => 'Generator / batteriga',

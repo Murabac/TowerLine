@@ -97,6 +97,7 @@ class ExistingTowerRegistration
             'city' => $city,
             'latitude' => $latitude,
             'longitude' => $longitude,
+            ...TowerLocation::capture($attributes),
             'type' => $attributes['type'],
             'height_m' => (float) $attributes['height_m'],
             'capacity' => null,
@@ -185,6 +186,7 @@ class ExistingTowerRegistration
             __('app.existing_towers.location') => isset($attributes['latitude'], $attributes['longitude'])
                 ? number_format((float) $attributes['latitude'], 6).', '.number_format((float) $attributes['longitude'], 6)
                 : '—',
+            __('app.towers.location_source') => TowerLocation::label($attributes['location_source'] ?? null, $attributes['location_accuracy_m'] ?? null),
             __('app.existing_towers.type') => isset($attributes['type']) ? __('app.status.'.$attributes['type']) : '—',
             __('app.existing_towers.height') => isset($attributes['height_m']) ? rtrim(rtrim(number_format((float) $attributes['height_m'], 1), '0'), '.').' m' : '—',
             __('app.existing_towers.signal_radius') => ! empty($attributes['signal_radius_m'])
@@ -244,6 +246,7 @@ class ExistingTowerRegistration
             'district_id' => ! empty($attributes['district_id']) ? (int) $attributes['district_id'] : null,
             'latitude' => round((float) $attributes['latitude'], 7),
             'longitude' => round((float) $attributes['longitude'], 7),
+            ...TowerLocation::capture($attributes),
             'type' => (string) $attributes['type'],
             'height_m' => round((float) $attributes['height_m'], 1),
             'signal_radius_m' => ! empty($attributes['signal_radius_m']) ? (int) $attributes['signal_radius_m'] : null,

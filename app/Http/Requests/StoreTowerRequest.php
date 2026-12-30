@@ -8,6 +8,7 @@ use App\Models\Tower;
 use App\Support\TowerCapacity;
 use App\Support\TowerFenceDistance;
 use App\Support\TowerLandArea;
+use App\Support\TowerLocation;
 use App\Support\TowerPowerSource;
 use App\Support\TowerSignalRadius;
 use Illuminate\Foundation\Http\FormRequest;
@@ -40,6 +41,7 @@ class StoreTowerRequest extends FormRequest
         return [
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
+            ...TowerLocation::rules(),
             'region_id' => $regionRule,
             'district_id' => ['nullable', 'integer', 'exists:districts,id'],
             'sub_district_id' => ['nullable', 'integer', 'exists:sub_districts,id'],
