@@ -12,7 +12,6 @@ use App\Support\InspectorApprovals;
 use App\Support\TowerAmenityProximity;
 use App\Support\TowerFenceDistance;
 use App\Support\TowerLandArea;
-use App\Support\TowerNameGenerator;
 use App\Support\TowerPowerSource;
 use App\Support\PrivateStorage;
 use App\Support\TowerProximity;
@@ -34,7 +33,7 @@ class TowerController extends Controller
             ->orderBy('name');
 
         if ($request->filled('q')) {
-            $query->where('name', 'like', '%'.$request->string('q').'%');
+            $query->whereAny(['name', 'site_name'], 'like', '%'.$request->string('q').'%');
         }
 
         if ($request->filled('region_id')) {
@@ -327,14 +326,6 @@ class TowerController extends Controller
             'application_date' => $validated['application_date'] ?? null,
             'registration_inspector_notes' => $validated['registration_inspector_notes'] ?? null,
             'registration_director_notes' => $validated['registration_director_notes'] ?? null,
-            'name' => TowerNameGenerator::generate(
-                operatorId: $request->integer('operator_id'),
-                regionId: $request->integer('region_id'),
-                city: $request->input('city'),
-                districtId: $request->integer('district_id') ?: null,
-                subDistrictId: $request->integer('sub_district_id') ?: null,
-                exceptTowerId: $tower?->id,
-            ),
         ];
 
         if ($status === 'active' && empty($validated['commissioned_at'])) {

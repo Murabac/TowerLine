@@ -25,13 +25,7 @@ class SiteApplicationPermit
                 : 'monopole';
 
             $tower = Tower::query()->create([
-                'name' => TowerNameGenerator::generate(
-                    operatorId: (int) $application->operator_id,
-                    regionId: (int) $application->region_id,
-                    city: $application->city,
-                    districtId: $application->district_id,
-                    subDistrictId: $application->sub_district_id,
-                ),
+                'site_name' => $application->site_name,
                 'latitude' => $application->latitude,
                 'longitude' => $application->longitude,
                 'region_id' => $application->region_id,

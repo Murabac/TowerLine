@@ -148,6 +148,7 @@
                 <dl class="space-y-0 divide-y divide-gray-100">
                     @foreach ([
                         [__('app.towers.name'), $tower->name],
+                        [__('app.existing_towers.site_name'), $tower->site_name ?: '—'],
                         [__('app.towers.operator'), $tower->operator->name],
                         [__('app.towers.region'), $tower->region->localizedName()],
                         [__('app.towers.district'), $tower->district?->localizedName() ?? '—'],

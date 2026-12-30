@@ -2,155 +2,62 @@
 
 namespace App\Support;
 
-use App\Models\District;
 use App\Models\Operator;
 use App\Models\Region;
-use App\Models\SubDistrict;
-use App\Models\Tower;
+use Illuminate\Support\Facades\DB;
 
 class TowerNameGenerator
 {
     /**
-     * Internal code format: "{OP3}-{LOC3}-{NNN}" e.g. "TEL-HAR-001".
-     * OP3 / LOC3 are three-letter segments from operator and location labels.
-     * The sequence is shared by every tower with the same prefix, so operators whose names
-     * give the same code (Somtel and Somcable are both "SOM") share one numbering and never
-     * get the same name.
+     * The next official tower ID, e.g. "SL-MAR-TEL-0001": Somaliland, region, operator at
+     * registration, number. The number runs per region across all operators, so region and
+     * number alone identify a tower even after it is sold. The region's counter only goes up,
+     * so the ID of a deleted tower is never given out again.
+     *
+     * shortcut: regions are told apart by their first three letters, give them a code column
+     * if a new region ever shares them.
      */
-    public static function generate(
-        int $operatorId,
-        int $regionId,
-        ?string $city = null,
-        ?int $districtId = null,
-        ?int $subDistrictId = null,
-        ?int $exceptTowerId = null,
-    ): string {
-        $operator = Operator::query()->findOrFail($operatorId);
-        $location = self::resolveLocation($city, $districtId, $subDistrictId, $regionId);
-        $prefix = self::buildPrefix($operator->name, $location);
-
-        if ($exceptTowerId) {
-            $existing = Tower::query()->find($exceptTowerId);
-
-            if ($existing && self::matchesPrefix($existing->name, $prefix)) {
-                return $existing->name;
-            }
-        }
-
-        return $prefix.self::nextSequenceSuffix($prefix, $exceptTowerId);
-    }
-
-    public static function previewPrefix(
-        string $operatorName,
-        ?string $city = null,
-        ?string $districtName = null,
-        ?string $subDistrictName = null,
-        ?string $regionName = null,
-    ): string {
-        $location = trim((string) $city);
-
-        if ($location === '') {
-            $location = trim((string) ($subDistrictName ?: $districtName ?: $regionName ?: ''));
-        }
-
-        if ($location === '') {
-            return '';
-        }
-
-        return self::buildPrefix($operatorName, $location).'###';
-    }
-
-    public static function generateForTower(Tower $tower): string
+    public static function generate(int $operatorId, int $regionId): string
     {
-        return self::generate(
-            operatorId: $tower->operator_id,
-            regionId: $tower->region_id,
-            city: $tower->city,
-            districtId: $tower->district_id,
-            subDistrictId: $tower->sub_district_id,
-            exceptTowerId: $tower->id,
-        );
-    }
+        return DB::transaction(function () use ($operatorId, $regionId) {
+            $region = Region::query()->lockForUpdate()->findOrFail($regionId);
+            $region->increment('tower_sequence');
 
-    public static function locationLabel(
-        ?string $city,
-        ?int $districtId,
-        ?int $subDistrictId,
-        int $regionId,
-    ): string {
-        return self::resolveLocation($city, $districtId, $subDistrictId, $regionId);
+            return sprintf(
+                'SL-%s-%s-%04d',
+                self::codeSegment($region->name_en),
+                Operator::query()->findOrFail($operatorId)->code,
+                $region->tower_sequence,
+            );
+        });
     }
 
     public static function codeSegment(string $label): string
     {
-        $normalized = strtoupper(preg_replace('/[^A-Za-z]/', '', $label) ?? '');
+        $letters = strtoupper(preg_replace('/[^A-Za-z]/', '', $label) ?? '');
 
-        if ($normalized === '') {
-            return 'UNK';
-        }
-
-        return str_pad(substr($normalized, 0, 3), 3, 'X');
+        return str_pad(substr($letters, 0, 3), 3, 'X');
     }
 
-    private static function buildPrefix(string $operatorName, string $location): string
+    /**
+     * A three-letter operator code that is not in $taken.
+     *
+     * @param  list<string>  $taken
+     */
+    public static function operatorCode(string $name, array $taken): string
     {
-        return self::codeSegment($operatorName).'-'.self::codeSegment($location).'-';
-    }
+        $base = self::codeSegment($name);
+        $candidates = [
+            // Both would be "SOM".
+            match (strtolower(trim($name))) {
+                'somtel' => 'SMT',
+                'somcable' => 'SMC',
+                default => $base,
+            },
+            ...array_map(fn (string $letter) => substr($base, 0, 2).$letter, range('A', 'Z')),
+        ];
 
-    private static function matchesPrefix(string $name, string $prefix): bool
-    {
-        return (bool) preg_match('/^'.preg_quote($prefix, '/').'\d{3}$/', $name);
-    }
-
-    private static function nextSequenceSuffix(string $prefix, ?int $exceptTowerId): string
-    {
-        $used = Tower::query()
-            ->when($exceptTowerId, fn ($query) => $query->whereKeyNot($exceptTowerId))
-            ->where('name', 'like', $prefix.'%')
-            ->pluck('name')
-            ->map(function (string $name) use ($prefix) {
-                if (! preg_match('/^'.preg_quote($prefix, '/').'(\d{3})$/', $name, $matches)) {
-                    return null;
-                }
-
-                return (int) $matches[1];
-            })
-            ->filter()
-            ->all();
-
-        $next = $used === [] ? 1 : max($used) + 1;
-
-        return str_pad((string) $next, 3, '0', STR_PAD_LEFT);
-    }
-
-    private static function resolveLocation(
-        ?string $city,
-        ?int $districtId,
-        ?int $subDistrictId,
-        int $regionId,
-    ): string {
-        $city = trim((string) $city);
-
-        if ($city !== '') {
-            return $city;
-        }
-
-        if ($subDistrictId) {
-            $subDistrict = SubDistrict::query()->find($subDistrictId);
-
-            if ($subDistrict?->name) {
-                return $subDistrict->name;
-            }
-        }
-
-        if ($districtId) {
-            $district = District::query()->find($districtId);
-
-            if ($district?->name) {
-                return $district->name;
-            }
-        }
-
-        return Region::query()->findOrFail($regionId)->localizedName();
+        return array_values(array_diff($candidates, $taken))[0]
+            ?? throw new \RuntimeException("No free three-letter code for operator [{$name}].");
     }
 }

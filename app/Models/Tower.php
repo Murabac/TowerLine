@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\User;
 use App\Support\TowerCapacity;
+use App\Support\TowerNameGenerator;
 use App\Support\TowerPowerSource;
 use App\Support\TowerProximity;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,6 +21,7 @@ class Tower extends Model
 
     protected $fillable = [
         'name',
+        'site_name',
         'latitude',
         'longitude',
         'region_id',
@@ -71,6 +73,17 @@ class Tower extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Tower $tower) {
+            $tower->name ??= TowerNameGenerator::generate($tower->operator_id, $tower->region_id);
+        });
+
+        // The name is the official ID painted on the tower and printed on letters.
+        static::updating(function (Tower $tower) {
+            if ($tower->isDirty('name')) {
+                throw new \LogicException('An official tower ID cannot be changed.');
+            }
+        });
+
         static::saved(function (Tower $tower) {
             if ($tower->latitude === null || $tower->longitude === null) {
                 return;
@@ -177,7 +190,7 @@ class Tower extends Model
 
     public function letterTowerIdentity(): string
     {
-        return __('app.status.'.$this->type).' / '.$this->name;
+        return collect([__('app.status.'.$this->type), $this->name, $this->site_name])->filter()->implode(' / ');
     }
 
     public function latestInspection(): \Illuminate\Database\Eloquent\Relations\HasOne

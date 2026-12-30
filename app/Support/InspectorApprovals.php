@@ -9,6 +9,7 @@ use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -225,7 +226,7 @@ class InspectorApprovals
     {
         $draft = (new Tower)->forceFill($approval->snapshot())->syncOriginal()->forceFill($approval->attributes());
 
-        return array_intersect_key($approval->attributes(), $draft->getDirty());
+        return Arr::except(array_intersect_key($approval->attributes(), $draft->getDirty()), 'name');
     }
 
     /**
@@ -253,14 +254,8 @@ class InspectorApprovals
 
     private static function applyTowerCreate(ApprovalRequest $approval): Tower
     {
-        $attributes = $approval->attributes();
-        $attributes['name'] = TowerNameGenerator::generate(
-            operatorId: (int) ($attributes['operator_id'] ?? 0),
-            regionId: (int) ($attributes['region_id'] ?? 0),
-            city: (string) ($attributes['city'] ?? ''),
-            districtId: isset($attributes['district_id']) ? (int) $attributes['district_id'] : null,
-            subDistrictId: isset($attributes['sub_district_id']) ? (int) $attributes['sub_district_id'] : null,
-        );
+        // Requests sent before official IDs existed still carry an old code.
+        $attributes = Arr::except($approval->attributes(), 'name');
 
         $tower = Tower::query()->create($attributes);
         self::attachSiteMap($tower, $approval->siteMapPath());

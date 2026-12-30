@@ -8,7 +8,6 @@ use App\Models\Tower;
 use App\Support\TowerFenceDistance;
 use App\Support\TowerGeographyResolver;
 use App\Support\TowerLandArea;
-use App\Support\TowerNameGenerator;
 use App\Support\TowerSignalRadius;
 use Illuminate\Database\Seeder;
 
@@ -193,13 +192,6 @@ class TowerSeeder extends Seeder
         $notes = $this->registrationNotes($status);
 
         Tower::query()->create([
-            'name' => TowerNameGenerator::generate(
-                operatorId: $operator->id,
-                regionId: $regionId,
-                city: $city,
-                districtId: $districtId,
-                subDistrictId: $subDistrictId,
-            ),
             'latitude' => $lat,
             'longitude' => $lng,
             'region_id' => $regionId,

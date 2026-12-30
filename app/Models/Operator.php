@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\OperatorPalette;
+use App\Support\TowerNameGenerator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,6 +21,8 @@ class Operator extends Model
     protected static function booted(): void
     {
         static::creating(function (Operator $operator): void {
+            $operator->code ??= TowerNameGenerator::operatorCode((string) $operator->name, static::query()->pluck('code')->all());
+
             if (filled($operator->color)) {
                 return;
             }

@@ -323,7 +323,8 @@ class ExistingTowerRegistrationTest extends TestCase
         $this->assertSame(ApprovalRequest::STATUS_APPROVED, $approval->status);
         $this->assertSame($director->id, (int) $approval->reviewed_by);
         $tower = Tower::query()->findOrFail($approval->applied_id);
-        $this->assertSame('Hill Site', $tower->name);
+        $this->assertSame('Hill Site', $tower->site_name);
+        $this->assertMatchesRegularExpression('/^SL-MAR-[A-Z]{3}-\d{4}$/', $tower->name);
         $this->assertSame(35.0, (float) $tower->height_m);
         $this->assertTrue($tower->registered_existing);
         $response->assertRedirect(route('towers.show', $tower));

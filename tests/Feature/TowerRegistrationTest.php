@@ -65,7 +65,7 @@ class TowerRegistrationTest extends TestCase
 
         $tower = Tower::query()->where('city', 'Hargeisa')->where('operator_id', $operator->id)->firstOrFail();
 
-        $this->assertSame('TEL-HAR-001', $tower->name);
+        $this->assertSame('SL-MAR-TEL-0001', $tower->name);
         $this->assertSame('Hargeisa', $tower->city);
         $this->assertSame('20 × 20 m', $tower->land_area);
         $this->assertSame('Al-Huda School', $tower->nearest_school_name);
