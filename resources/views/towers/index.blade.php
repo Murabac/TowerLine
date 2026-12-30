@@ -79,7 +79,10 @@
                         @forelse ($towers as $tower)
                             <tr>
                                 <td>
-                                    <a href="{{ route('towers.show', $tower) }}" class="font-semibold text-gray-900 hover:text-brand">{{ $tower->name }}</a>
+                                    <a href="{{ route('towers.show', $tower) }}" class="whitespace-nowrap font-semibold text-gray-900 hover:text-brand">{{ $tower->name }}</a>
+                                    @if ($tower->site_name)
+                                        <p class="text-xs text-gray-500">{{ $tower->site_name }}</p>
+                                    @endif
                                     <p class="mt-0.5 text-xs text-gray-400 font-mono">{{ number_format($tower->latitude, 4) }}, {{ number_format($tower->longitude, 4) }}</p>
                                 </td>
                                 <td class="text-gray-600">{{ $tower->region->localizedName() }}</td>

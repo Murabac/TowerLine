@@ -87,18 +87,9 @@ class ExistingTowerRegistration
             $districtId = $district?->id;
         }
         $city = $district?->name ?? Region::query()->find($regionId)?->name_en ?? '';
-        $siteName = trim((string) ($attributes['site_name'] ?? ''));
 
         $tower = Tower::query()->create([
-            'name' => $siteName !== ''
-                ? $siteName
-                : TowerNameGenerator::generate(
-                    operatorId: (int) $attributes['operator_id'],
-                    regionId: $regionId,
-                    city: $city,
-                    districtId: $districtId,
-                    subDistrictId: $subDistrictId,
-                ),
+            'site_name' => $attributes['site_name'] ?? null,
             'operator_id' => (int) $attributes['operator_id'],
             'region_id' => $regionId,
             'district_id' => $districtId,
@@ -199,7 +190,7 @@ class ExistingTowerRegistration
             __('app.existing_towers.signal_radius') => ! empty($attributes['signal_radius_m'])
                 ? number_format((int) $attributes['signal_radius_m']).' m'
                 : __('app.existing_towers.signal_radius_default', ['meters' => number_format(self::DEFAULT_SIGNAL_RADIUS_METERS)]),
-            __('app.existing_towers.site_name') => trim((string) ($attributes['site_name'] ?? '')) ?: __('app.existing_towers.name_auto'),
+            __('app.existing_towers.site_name') => trim((string) ($attributes['site_name'] ?? '')) ?: '—',
         ];
     }
 

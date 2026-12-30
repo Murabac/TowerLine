@@ -214,9 +214,8 @@ return [
         'created' => 'Tower waa la keydiyay.',
         'updated' => 'Tower waxbaa laga badaley.',
         'deleted' => 'Tower waa la tirtiray/masaxay.',
-        'name' => 'Koodhka gudaha',
-        'name_auto_hint' => 'Buuxi shirkadda iyo goobta si aad u aragto koodhka gudaha.',
-        'name_format_hint' => 'Si toos ah ayaa loo keydiyaa: XXX-YYY-### (shirkad, goob, taxane). Lambarka ugu dambeeya waxaa la siiyaa marka la keydiyo.',
+        'name' => 'Aqoonsiga tower-ka', // TODO(somali): review
+        'name_format_hint' => 'Si toos ah ayaa loo bixiyaa marka tower-ka la diiwaangeliyo: SL, gobolka, shirkadda, lambarka. Marnaba isma beddelo.', // TODO(somali): review
         'custom' => 'Custom',
         'land_area_custom' => 'Cabbir dhul oo gaar ah',
         'land_area_custom_required' => 'Geli cabbirka dhulka.',
@@ -1189,8 +1188,7 @@ return [
         'signal_radius_default' => 'Lama bixin – :meters m ayaa la isticmaalay', // TODO(somali): review
         'site_name' => 'Magaca goobta',
         'site_name_optional' => 'Magaca goobta (Optional)',
-        'site_name_hint' => 'Ka tag oo bannaan, magac ayaa si toos ah loo samaynayaa.',
-        'name_auto' => 'Si toos ah ayaa loo samaynayaa',
+        'site_name_hint' => 'Magaca ama koodhka goobta laga yaqaanno. Aqoonsiga rasmiga ah si toos ah ayaa loo bixiyaa.', // TODO(somali): review
         'district_from_location' => 'Ma hubo – ka garo goobta',
         'region_not_yours' => 'Waxaad diiwaangelin kartaa oo keliya tower-yada gobolkaaga.',
         'duplicate_title' => 'Tower kale ayaa ku jira :meters m gudahood',

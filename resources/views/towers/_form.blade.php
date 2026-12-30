@@ -22,19 +22,7 @@
             </div>
             <div>
                 <x-input-label :value="__('app.towers.name')" />
-                <div
-                    class="mt-1 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700"
-                    x-data="towerNamePreview({
-                        operators: @js($operators->map(fn ($op) => ['id' => $op->id, 'name' => $op->name])->values()),
-                        initial: @js($tower?->name),
-                        placeholder: @js(__('app.towers.name_auto_hint')),
-                    })"
-                    x-init="init()"
-                    x-on:change.window="refreshFrom($event.target)"
-                    x-on:input.window="refreshFrom($event.target)"
-                >
-                    <span class="font-medium text-brand" x-text="preview || initial || placeholder"></span>
-                </div>
+                <p class="mt-1 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-brand">{{ $tower?->name ?? 'SL-XXX-XXX-####' }}</p>
                 <p class="mt-1 text-xs text-gray-500">{{ __('app.towers.name_format_hint') }}</p>
             </div>
             <x-geography-fields
@@ -266,75 +254,3 @@
         </div>
     </section>
 </div>
-
-@once
-    @push('scripts')
-        <script>
-            function towerNamePreview(config) {
-                return {
-                    operators: config.operators || [],
-                    initial: config.initial || '',
-                    placeholder: config.placeholder || '',
-                    preview: '',
-                    init() {
-                        this.refresh();
-                    },
-                    refreshFrom(target) {
-                        if (! target || ! target.name) {
-                            return;
-                        }
-
-                        if (! ['operator_id', 'city', 'district_id', 'sub_district_id'].includes(target.name)) {
-                            return;
-                        }
-
-                        this.refresh();
-                    },
-                    refresh() {
-                        const operatorSelect = document.getElementById('operator_id');
-                        const citySelect = document.getElementById('city');
-                        const districtSelect = document.getElementById('district_id');
-                        const subDistrictSelect = document.getElementById('sub_district_id');
-
-                        const operatorName = operatorSelect?.selectedOptions?.[0]?.dataset?.name
-                            || operatorSelect?.selectedOptions?.[0]?.text?.trim()
-                            || '';
-                        const city = citySelect?.value?.trim() || '';
-                        const districtName = districtSelect?.selectedOptions?.[0]?.text?.trim() || '';
-                        const subDistrictName = subDistrictSelect?.selectedOptions?.[0]?.text?.trim() || '';
-                        const location = city || this.cleanLabel(subDistrictName) || this.cleanLabel(districtName);
-
-                        if (! operatorName || ! location) {
-                            this.preview = '';
-                            return;
-                        }
-
-                        this.preview = `${this.codeSegment(operatorName)}-${this.codeSegment(location)}-###`;
-                    },
-                    codeSegment(label) {
-                        const normalized = (label || '').replace(/[^a-zA-Z]/g, '').toUpperCase();
-
-                        if (! normalized) {
-                            return 'UNK';
-                        }
-
-                        return (normalized.slice(0, 3) || 'UNK').padEnd(3, 'X');
-                    },
-                    cleanLabel(label) {
-                        if (! label) {
-                            return '';
-                        }
-
-                        const lower = label.toLowerCase();
-
-                        if (lower.includes('select') || lower === '—') {
-                            return '';
-                        }
-
-                        return label;
-                    },
-                };
-            }
-        </script>
-    @endpush
-@endonce
