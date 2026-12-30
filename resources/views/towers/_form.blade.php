@@ -55,7 +55,9 @@
                     <span data-gps-label>{{ __('app.towers.use_gps') }}</span>
                 </button>
             </div>
-            <p id="gps-status" class="mt-2 text-sm text-gray-500 hidden"></p>
+            <p id="gps-status" role="status" class="mt-2 text-sm text-gray-500 hidden"></p>
+            <input type="hidden" id="location_source" name="location_source" value="{{ old('location_source', $tower?->location_source) }}">
+            <input type="hidden" id="location_accuracy_m" name="location_accuracy_m" value="{{ old('location_accuracy_m', $tower?->location_accuracy_m) }}">
             <div class="mt-2 grid sm:grid-cols-2 gap-4">
                 <div>
                     <x-input-label for="latitude" :value="__('app.towers.latitude')" />

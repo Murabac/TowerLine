@@ -8,6 +8,7 @@ use App\Models\Operator;
 use App\Models\Region;
 use App\Models\Tower;
 use App\Models\User;
+use App\Support\TowerLocation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -149,6 +150,42 @@ class ExistingTowerRegistrationTest extends TestCase
         $this->actingAs($director)->get(route('towers.show', $tower))->assertOk();
     }
 
+    public function test_location_accuracy_is_saved_and_a_weak_one_is_flagged(): void
+    {
+        $director = $this->user('director@mocit.local');
+        $cases = [
+            // source, accuracy sent, accuracy kept, reviewer warned
+            ['gps', 6, 6, false],
+            ['gps_adjusted', 10, 10, false],
+            ['gps', 45, 45, true],
+            ['map', 6, null, true],
+            [null, null, null, true],
+        ];
+
+        foreach ($cases as $i => [$source, $sent, $kept, $warned]) {
+            $this->actingAs($this->coordinator())->post(route('towers.existing.store'), $this->form([
+                'latitude' => 9.9001234 + $i * 0.01,
+                'location_source' => $source,
+                'location_accuracy_m' => $sent,
+            ]))->assertSessionHasNoErrors();
+            $approval = ApprovalRequest::query()->where('type', ApprovalRequest::TYPE_TOWER_EXISTING)->latest('id')->firstOrFail();
+
+            $page = $this->actingAs($director)->get(route('approvals.show', $approval))
+                ->assertSee(TowerLocation::label($source, $kept));
+            $warned
+                ? $page->assertSee(__('app.towers.location_check'))
+                : $page->assertDontSee(__('app.towers.location_check'));
+
+            $this->actingAs($director)->post(route('approvals.approve', $approval));
+            $tower = Tower::query()->latest('id')->firstOrFail();
+            $this->assertSame([$source, $kept], [$tower->location_source, $tower->location_accuracy_m]);
+        }
+
+        $this->actingAs($this->coordinator())
+            ->post(route('towers.existing.store'), $this->form(['location_source' => 'guess']))
+            ->assertSessionHasErrors('location_source');
+    }
+
     public function test_optional_signal_radius_is_kept_and_validated(): void
     {
         $this->actingAs($this->coordinator())
@@ -182,6 +219,8 @@ class ExistingTowerRegistrationTest extends TestCase
         return array_merge([
             'latitude' => $tower->latitude,
             'longitude' => $tower->longitude,
+            'location_source' => $tower->location_source,
+            'location_accuracy_m' => $tower->location_accuracy_m,
             'region_id' => $tower->region_id,
             'district_id' => $tower->district_id,
             'sub_district_id' => $tower->sub_district_id,

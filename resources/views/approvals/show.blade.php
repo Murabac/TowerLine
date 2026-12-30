@@ -131,6 +131,19 @@
                 </dl>
             @endif
 
+            @if (auth()->user()->can('review', $approval) && in_array($approval->type, ['tower_create', 'tower_existing'], true))
+                @php
+                    $source = $approval->attributes()['location_source'] ?? null;
+                    $accuracy = $approval->attributes()['location_accuracy_m'] ?? null;
+                @endphp
+                @if (\App\Support\TowerLocation::needsCheck($source, $accuracy))
+                    <p class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+                        <span class="font-semibold">{{ __('app.towers.location_check') }}</span>
+                        {{ \App\Support\TowerLocation::label($source, $accuracy) }}
+                    </p>
+                @endif
+            @endif
+
             @if ($approval->siteMapPath())
                 <p class="text-sm">
                     <a href="{{ $approval->siteMapUrl() }}" target="_blank" class="font-semibold text-brand hover:underline">{{ __('app.approvals.site_map') }}</a>

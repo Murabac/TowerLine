@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\ApprovalRequest;
 use App\Models\District;
 use App\Support\ExistingTowerRegistration;
+use App\Support\TowerLocation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -37,6 +38,7 @@ class StoreExistingTowerRequest extends FormRequest
             'district_id' => ['nullable', 'integer', 'exists:districts,id'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
+            ...TowerLocation::rules(),
             'type' => ['required', Rule::in(ExistingTowerRegistration::TYPES)],
             'height_m' => ['required', 'numeric', 'min:1', 'max:500'],
             'signal_radius_m' => ['nullable', 'integer', 'min:100', 'max:100000'],

@@ -24,6 +24,8 @@ class Tower extends Model
         'site_name',
         'latitude',
         'longitude',
+        'location_source',
+        'location_accuracy_m',
         'region_id',
         'district_id',
         'sub_district_id',
@@ -58,6 +60,7 @@ class Tower extends Model
         return [
             'latitude' => 'float',
             'longitude' => 'float',
+            'location_accuracy_m' => 'integer',
             'height_m' => 'float',
             'nearest_school_m' => 'integer',
             'nearest_hospital_m' => 'integer',

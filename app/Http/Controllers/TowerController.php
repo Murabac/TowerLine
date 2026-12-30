@@ -12,6 +12,7 @@ use App\Support\InspectorApprovals;
 use App\Support\TowerAmenityProximity;
 use App\Support\TowerFenceDistance;
 use App\Support\TowerLandArea;
+use App\Support\TowerLocation;
 use App\Support\TowerPowerSource;
 use App\Support\PrivateStorage;
 use App\Support\TowerProximity;
@@ -296,6 +297,7 @@ class TowerController extends Controller
         $attributes = [
             'latitude' => $latitude,
             'longitude' => $longitude,
+            ...TowerLocation::capture($validated),
             'region_id' => $validated['region_id'],
             'district_id' => $validated['district_id'] ?? null,
             'sub_district_id' => $validated['sub_district_id'] ?? null,
